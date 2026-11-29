@@ -2,7 +2,7 @@
 
 [![Ouvrir l'application](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://volatility-dashboard-6tw68mykpvgg5uo7dnnvns.streamlit.app)
 
-**▶ Application en ligne : https://volatility-dashboard-6tw68mykpvgg5uo7dnnvns.streamlit.app**
+**▶ Application en ligne : https://siemens-energy-volatility-hind.streamlit.app**
 
 L'objectif de ce projet est de donner à un gérant de portefeuille un outil simple pour répondre rapidement à deux questions :
 
