@@ -1,17 +1,25 @@
 # Dashboard d'analyse de la volatilité — Siemens Energy
 
-Outil web destiné à un gérant de portefeuille pour répondre en quelques secondes à deux questions :
+[![Ouvrir l'application](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://volatility-dashboard-6tw68mykpvgg5uo7dnnvns.streamlit.app)
 
-1. **Comment la volatilité du titre a-t-elle évolué ?**
-2. **La situation actuelle est-elle inhabituelle par rapport à son historique ?**
+**▶ Application en ligne : https://volatility-dashboard-6tw68mykpvgg5uo7dnnvns.streamlit.app**
 
-Titre étudié : **Siemens Energy (ENR.DE, Xetra)**, comparé à l'**Euro Stoxx 50**.
+L'objectif de ce projet est de donner à un gérant de portefeuille un outil simple pour répondre rapidement à deux questions :
+
+1. Comment la volatilité du titre a-t-elle évolué ?
+2. La situation actuelle est-elle inhabituelle par rapport à son historique ?
+
+J'ai choisi de travailler sur **Siemens Energy (ENR.DE)**, que je compare à l'**Euro Stoxx 50**. Le titre est intéressant à étudier : il a connu plusieurs chocs très violents depuis son introduction en bourse, ce qui permet de voir comment chaque mesure de volatilité réagit.
+
+![Aperçu du dashboard](screenshots/01_synthese.png)
 
 ---
 
 ## Lancer l'application
 
-Prérequis : Python 3.10 ou plus récent.
+Le plus simple est d'utiliser la [version en ligne](https://volatility-dashboard-6tw68mykpvgg5uo7dnnvns.streamlit.app), qui ne demande aucune installation.
+
+Pour la lancer en local (Python 3.10 ou plus récent) :
 
 ```bash
 git clone https://github.com/HIND-IA720/volatility-dashboard.git
@@ -27,11 +35,9 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-L'application s'ouvre sur http://localhost:8501.
-Les données sont déjà présentes dans `data/` : l'application fonctionne même hors ligne.
-Le bouton **« Mettre à jour les données »** les retélécharge depuis Yahoo Finance.
+L'application s'ouvre sur http://localhost:8501. Les données sont déjà dans le dossier `data/`, l'application fonctionne donc même sans connexion. Le bouton « Mettre à jour les données » permet de les retélécharger.
 
-Lancer les tests :
+Pour lancer les tests :
 
 ```bash
 python -m pytest -v
@@ -39,85 +45,77 @@ python -m pytest -v
 
 ---
 
-## Structure du projet
+## Organisation du code
 
 ```
-├── app.py                 # Interface Streamlit : sections, graphiques, lectures
+├── app.py                 # Interface : sections, graphiques et commentaires
 ├── src/
-│   ├── data.py            # Téléchargement Yahoo Finance + cache CSV local
-│   ├── metrics.py         # Calculs : rendements, volatilités, percentile, drawdown, chocs
-│   └── style.py           # Identité visuelle : couleurs, typographie, composants
+│   ├── data.py            # Récupération des données Yahoo Finance + cache local
+│   ├── metrics.py         # Calculs : volatilités, percentile, drawdown, chocs
+│   └── style.py           # Couleurs, typographie et composants visuels
 ├── tests/
-│   └── test_metrics.py    # 11 tests unitaires sur des données au résultat connu
-├── data/                  # Données de marché en cache (CSV)
-├── .streamlit/config.toml # Thème de l'application
+│   └── test_metrics.py    # Tests des calculs
+├── data/                  # Données de marché (CSV)
+├── screenshots/           # Capture du dashboard
+├── .streamlit/config.toml # Thème
 └── requirements.txt
 ```
 
-Le code sépare **données**, **calculs** et **présentation** : on peut changer de source de données ou d'interface sans toucher aux calculs, qui sont testés indépendamment.
+J'ai séparé les données, les calculs et l'affichage. Les calculs peuvent ainsi être testés seuls, et on pourrait changer de source de données ou d'interface sans les toucher.
 
 ---
 
-## Démarche et choix
+## Mes choix
 
-### Données
-- **Source** : Yahoo Finance via `yfinance`. Gratuite, sans clé API, avec des prix OHLC ajustés. C'est une source non officielle, à remplacer par Bloomberg ou Refinitiv en production.
-- **Période** : depuis l'introduction en bourse (28/09/2020), soit tout l'historique disponible. Les statistiques sont toujours calculées sur cette période complète ; le filtre de période ne change que l'affichage.
-- **Indice de référence** : Euro Stoxx 50, pour distinguer le risque propre au titre du stress de marché.
+### Les données
+J'ai utilisé **Yahoo Finance** (bibliothèque `yfinance`) : c'est gratuit, sans clé d'API, et on obtient les prix d'ouverture, plus haut, plus bas et clôture ajustés. Ce n'est pas une source officielle ; en production, j'utiliserais plutôt Bloomberg ou Refinitiv.
 
-### Indicateurs
-| Indicateur | Pourquoi |
+Je prends **tout l'historique depuis l'introduction en bourse** (28/09/2020). Les statistiques sont toujours calculées sur cette période complète, pour que la comparaison avec l'historique ait du sens ; le choix de période dans l'application ne change que ce qui est affiché.
+
+J'ai ajouté l'**Euro Stoxx 50** pour pouvoir distinguer deux situations très différentes pour un gérant : un risque propre au titre, ou un stress général du marché.
+
+### Les indicateurs
+| Indicateur | Pourquoi je l'ai retenu |
 |---|---|
-| Volatilité historique 20j / 60j / 252j | Lecture du risque à 1 mois, 1 trimestre, 1 an |
-| EWMA (λ = 0,94, RiskMetrics) | Réagit plus vite aux chocs récents |
-| Parkinson 20j | Utilise l'amplitude haut/bas de la séance ; plus efficace, mais ne voit pas les gaps entre séances |
-| Percentile et z-score | Répondent directement à « est-ce inhabituel ? » |
-| Ratio de volatilité titre / indice | Risque spécifique ou stress de marché ? |
-| Drawdown | Le risque tel que le ressent un investisseur |
-| Jours de choc | Expliquent les pics de volatilité |
+| Volatilité historique 20j / 60j / 252j | Voir le risque à 1 mois, 1 trimestre et 1 an |
+| EWMA (λ = 0,94) | Réagit plus vite aux chocs récents |
+| Parkinson 20j | Utilise l'amplitude de la séance, mais ne voit pas les sauts entre deux séances |
+| Percentile et z-score | Répondre directement à « est-ce inhabituel ? » |
+| Ratio de volatilité titre / indice | Distinguer risque spécifique et stress de marché |
+| Drawdown | La perte depuis le plus haut, telle que la vit un investisseur |
+| Jours de choc | Comprendre d'où viennent les pics |
 
 Toutes les volatilités sont annualisées (× √252).
 
-### Présentation
-Chaque section répond à une question du gérant et se termine par un encadré **« Lecture »**, une phrase d'interprétation recalculée automatiquement avec les données. Le bandeau en haut donne la conclusion immédiatement, avec une couleur qui suit le régime de volatilité.
+### La présentation
+J'ai voulu un dashboard qui se lit comme une note d'analyse plutôt qu'une suite de graphiques. Le bandeau du haut donne la conclusion tout de suite, avec une couleur qui suit le niveau de risque. Chaque section répond à une question précise et se termine par un court commentaire, mis à jour automatiquement avec les données.
 
 ---
 
-## Principaux constats (données au 27/11/2026)
+## Ce que montrent les données (au 27/11/2026)
 
-- **La volatilité actuelle est inhabituelle** : la Vol 20j atteint **77,1 %**, au **95e percentile** de son historique (médiane : 41,3 %).
-- **Le risque s'est accéléré récemment** : la Vol 20j dépasse nettement la Vol 252j (52,3 %). C'est une hausse récente, pas un niveau de fond.
-- **Le risque est surtout propre au titre** : Siemens Energy est 3,3 fois plus volatil que l'Euro Stoxx 50, au-dessus de son ratio habituel (2,8).
-- **Les pics historiques s'expliquent par des chocs ponctuels**, souvent survenus entre deux séances : retrait des prévisions de Siemens Gamesa (23/06/2023, −37 %), demande de garanties à l'État (26/10/2023, −35 %), choc DeepSeek (27/01/2025, −20 %).
-- **Toutes les mesures ne voient pas la même chose** : la volatilité de Parkinson (54 %) est plus basse que la volatilité classique (77 %), car une partie des mouvements récents se produit entre la clôture et l'ouverture suivante. Aucune mesure ne suffit seule.
-
----
-
-## Utilisation de l'IA
-
-J'ai développé ce projet avec l'assistance de **Claude (Anthropic)**, utilisé comme un binôme de développement : génération de code, explication des concepts financiers, aide au débogage.
-
-**Mon rôle :**
-- définir le besoin, choisir le titre, les indicateurs et la structure du dashboard ;
-- exécuter et **vérifier chaque étape** sur les données réelles avant de passer à la suivante ;
-- interpréter les résultats, par exemple l'écart entre Parkinson et la volatilité classique, ou les « plateaux » de 20 jours créés par un seul choc ;
-- **vérifier le contexte des jours de choc** dans la presse financière (Reuters, Bloomberg, CNBC) plutôt que de reprendre une explication générée ;
-- concevoir l'identité visuelle.
-
-**Les limites constatées, et comment je les ai gérées :**
-- **Le code généré peut être faux sans planter.** J'ai donc écrit des tests sur des cas au résultat connu (par exemple : 2 %/jour doit donner 31,7 %/an).
-- **L'IA peut inventer des faits.** Les événements de marché ont été vérifiés dans des sources de presse avant d'être ajoutés.
-- **L'IA ne connaît pas l'environnement d'exécution.** Les problèmes d'installation, de terminal (PowerShell ou Git Bash) ou d'emplacement de fichiers ont dû être diagnostiqués à partir des messages d'erreur réels.
-- **L'IA propose, l'analyste décide.** Le choix des indicateurs et leur interprétation pour un gérant restent un travail de jugement.
+- **La volatilité actuelle est inhabituelle.** La volatilité sur 20 jours atteint 77,1 %, plus haut que 95 % des séances depuis 2020 (médiane : 41,3 %).
+- **C'est une accélération récente.** Sur un an, la volatilité n'est que de 52,3 % : le dernier mois est nettement plus agité que l'année.
+- **Le risque vient surtout du titre lui-même.** Siemens Energy est aujourd'hui 3,3 fois plus volatil que l'Euro Stoxx 50, contre 2,8 fois en temps normal.
+- **Les grands pics s'expliquent par quelques séances.** Le retrait des prévisions de Siemens Gamesa (23/06/2023, −37 %), la demande de garanties à l'État (26/10/2023, −35 %) ou le choc DeepSeek (27/01/2025, −20 %) suffisent à faire exploser la volatilité pendant 20 jours.
+- **Toutes les mesures ne racontent pas la même chose.** La volatilité de Parkinson (54 %) est bien plus basse que la volatilité classique (77 %), parce qu'une partie des mouvements se fait entre la clôture et l'ouverture du lendemain. C'est pour ça que j'ai gardé plusieurs mesures côte à côte.
 
 ---
 
-## Limites et pistes d'amélioration
+## Vérification et fiabilité
 
-- **Données** : Yahoo Finance n'est pas une source officielle. Il faudrait une source institutionnelle en production.
-- **Volatilité historique ≠ prévision** : une prochaine étape serait un modèle GARCH pour prévoir la volatilité, et une comparaison avec la **volatilité implicite** des options (la vision du marché).
-- **Historique court** (IPO en 2020) : les percentiles reposent sur environ 6 ans, avec deux crises majeures qui pèsent sur la distribution.
-- **Extensions possibles** : choisir n'importe quel titre européen, ajouter des alertes automatiques quand un seuil de percentile est franchi, exporter un rapport PDF.
+- **Tests des calculs** : j'ai écrit 11 tests sur des cas dont je connais le résultat à l'avance. Par exemple, une action qui varie de 2 % par jour doit avoir une volatilité annuelle d'environ 31,7 %, et un krach simulé de −40 % doit être détecté comme le plus gros choc.
+- **Contrôle sur les données réelles** : à chaque étape, j'ai vérifié que les résultats étaient cohérents avant de passer à la suite, par exemple en comprenant pourquoi un seul choc crée un « plateau » de 20 jours sur le graphique.
+- **Sources des événements** : le contexte de chaque jour de choc a été vérifié dans la presse financière (Reuters, Bloomberg, CNBC).
+
+---
+
+## Limites et prochaines étapes
+
+- **Données** : Yahoo Finance n'est pas une source officielle.
+- **Le passé n'est pas une prévision** : la suite logique serait d'ajouter un modèle GARCH pour prévoir la volatilité, et de la comparer à la volatilité implicite des options, qui reflète l'anticipation du marché.
+- **Historique court** : environ 6 ans de données, avec deux crises majeures qui pèsent lourd dans la distribution.
+- **Pistes** : permettre de choisir n'importe quelle action européenne, ajouter des alertes quand un seuil est franchi, exporter un rapport PDF.
 
 ---
 
